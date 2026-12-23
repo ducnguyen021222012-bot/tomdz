@@ -237,7 +237,7 @@ SG.ResetOnSpawn = false
 SG.IgnoreGuiInset = true
 Protect(SG)
 
-local W, H = 410, 240
+local W, H = 410, 258
 local Card = New("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
@@ -294,48 +294,20 @@ local Header = New("Frame", {
 	},
 })
 
-New("Frame", {
-	BackgroundColor3 = Palette.Accent,
-	BackgroundTransparency = 0.75,
-	BorderSizePixel = 0,
-	Position = UDim2.new(0, 10, 0.5, -11),
-	Size = UDim2.new(0, 22, 0, 22),
-	ZIndex = 203,
-	Parent = Header,
-	Children = { New("UICorner", { CornerRadius = UDim.new(0, 6) }) },
-})
-New("Frame", {
-	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-	BorderSizePixel = 0,
-	Position = UDim2.new(0, 13, 0.5, -8),
-	Size = UDim2.new(0, 16, 0, 16),
-	ZIndex = 204,
-	Parent = Header,
-	Children = {
-		New("UICorner", { CornerRadius = UDim.new(0, 4) }),
-		Gradient(Palette.AccentLight, Palette.AccentDark, 45),
-		New("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 1, 0),
-			Font = Enum.Font.FredokaOne,
-			Text = "T",
-			TextColor3 = Color3.fromRGB(255, 255, 255),
-			TextSize = 12,
-			ZIndex = 205,
-		}),
-	},
-})
 New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 38, 0, 0),
+	Position = UDim2.new(0, 14, 0, 0),
 	Size = UDim2.new(0, 150, 1, 0),
 	Font = Enum.Font.FredokaOne,
 	Text = CONFIG.Name,
 	TextColor3 = Palette.Text,
-	TextSize = 16,
+	TextSize = 18,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ZIndex = 203,
 	Parent = Header,
+	Children = {
+		Gradient(Palette.AccentLight, Palette.Accent, 90),
+	},
 })
 New("Frame", {
 	BackgroundColor3 = Palette.Card2,
@@ -409,7 +381,7 @@ end)
 -- shared status line
 local Status = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 10, 0, 172),
+	Position = UDim2.new(0, 10, 0, 188),
 	Size = UDim2.new(1, -20, 0, 13),
 	Font = Enum.Font.GothamBold,
 	Text = "",
@@ -471,15 +443,38 @@ local LoginView = New("Frame", {
 	Parent = Card,
 })
 
+New("TextLabel", {
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 16, 0, 12),
+	Size = UDim2.new(1, -32, 0, 20),
+	Font = Enum.Font.GothamBold,
+	Text = "Welcome",
+	TextColor3 = Palette.Text,
+	TextSize = 16,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = LoginView,
+})
+New("TextLabel", {
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 16, 0, 36),
+	Size = UDim2.new(1, -32, 0, 13),
+	Font = Enum.Font.Gotham,
+	Text = "Enter your key to get started",
+	TextColor3 = Palette.SubText,
+	TextSize = 9,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = LoginView,
+})
+
 local InputBg = New("Frame", {
-	BackgroundColor3 = Palette.Card,
+	BackgroundColor3 = Color3.fromRGB(10, 10, 13),
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 16, 0, 16),
+	Position = UDim2.new(0, 16, 0, 58),
 	Size = UDim2.new(1, -32, 0, 38),
 	Parent = LoginView,
 	Children = {
 		New("UICorner", { CornerRadius = UDim.new(0, 8) }),
-		New("UIStroke", { Color = Palette.Accent, Transparency = 0.4, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		New("UIStroke", { Color = Palette.Accent, Transparency = 0.35, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
 	},
 })
 local KeyInput = New("TextBox", {
@@ -497,11 +492,11 @@ local KeyInput = New("TextBox", {
 	Parent = InputBg,
 })
 
-local LoginBtn = MakeButton("Login", LoginView, UDim2.new(0, 16, 0, 66), UDim2.new(1, -32, 0, 34), true, function() end)
+local LoginBtn = MakeButton("Login", LoginView, UDim2.new(0, 16, 0, 102), UDim2.new(1, -32, 0, 34), true, function() end)
 
 local LinksRow = New("Frame", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 16, 0, 132),
+	Position = UDim2.new(0, 16, 0, 162),
 	Size = UDim2.new(1, -32, 0, 26),
 	Parent = LoginView,
 })
