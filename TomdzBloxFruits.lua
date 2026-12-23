@@ -27,6 +27,11 @@ local VirtualUser = GetService("VirtualUser")
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 15)
 local CommF_ = Remotes and Remotes:WaitForChild("CommF_", 15)
+if not CommF_ then
+	for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+		if obj.Name == "CommF_" and obj:IsA("RemoteFunction") then CommF_ = obj break end
+	end
+end
 
 local QUESTS = {
 		Sea_1 = {
@@ -446,28 +451,27 @@ local function IsQuestActive(mob)
 end
 
 local function FindMob(name)
-	local candidates = {}
-	local function scan(container)
-		for _, obj in ipairs(container:GetChildren()) do
-			if obj.Name == name and obj:FindFirstChild("HumanoidRootPart") then
-				local hum = obj:FindFirstChildOfClass("Humanoid")
-				if hum and hum.Health > 0 then
-					table.insert(candidates, obj)
-				end
-			end
+	local char = GetCharacter()
+	local pos = char and char.HumanoidRootPart.Position
+	local best, bestDist
+	local function consider(obj)
+		if obj.Name ~= name then return end
+		local hum = obj:FindFirstChildOfClass("Humanoid")
+		local hrp = obj:FindFirstChild("HumanoidRootPart")
+		if hum and hrp and hum.Health > 0 then
+			local d = pos and (hrp.Position - pos).Magnitude or 0
+			if not bestDist or d < bestDist then best, bestDist = obj, d end
 		end
 	end
-	scan(workspace)
+	for _, obj in ipairs(workspace:GetChildren()) do consider(obj) end
 	local enemies = workspace:FindFirstChild("Enemies")
-	if enemies then scan(enemies) end
-	local char = GetCharacter()
-	if char and #candidates > 1 then
-		local pos = char.HumanoidRootPart.Position
-		table.sort(candidates, function(a, b)
-			return (a.HumanoidRootPart.Position - pos).Magnitude < (b.HumanoidRootPart.Position - pos).Magnitude
-		end)
-	end
-	return candidates[1]
+	if enemies then for _, obj in ipairs(enemies:GetChildren()) do consider(obj) end end
+	return best
+end
+
+local function FindQuestNpc(questKey)
+	local ok, npc = pcall(function() return workspace:FindFirstChild(questKey, true) end)
+	return ok and npc or nil
 end
 
 local function NearestEnemy(range)
@@ -554,6 +558,14 @@ task.spawn(function()
 					local quest = QuestForLevel(level)
 					if quest then
 						if not IsQuestActive(quest.Mob) then
+							local npc = FindQuestNpc(quest.QuestKey)
+							if npc then
+								local part = npc:FindFirstChild("HumanoidRootPart") or npc:FindFirstChildWhichIsA("BasePart")
+								if part then
+									Teleport(part.CFrame * CFrame.new(0, 3, 0))
+									task.wait(0.25)
+								end
+							end
 							if CommF_ then
 								pcall(function() CommF_:InvokeServer("StartQuest", quest.Mob, quest.Min) end)
 								Log("StartQuest " .. quest.Mob .. " (lvl " .. quest.Min .. ")")
@@ -886,6 +898,7 @@ local function Section(parent, title)
 	return body
 end
 
+local Toggles = {}
 local function Toggle(parent, text, default, callback)
 	local state = default
 	local row = New("Frame", {
@@ -934,12 +947,14 @@ local function Toggle(parent, text, default, callback)
 		Text = "",
 		Parent = row,
 	})
-	click.MouseButton1Click:Connect(function()
-		state = not state
+	local function set(v)
+		state = v
 		Tween(switch, { BackgroundColor3 = state and Palette.Accent or Palette.Card2 }, 0.12)
 		Tween(knob, { Position = UDim2.new(0, state and 18 or 2, 0.5, 0) }, 0.12)
 		if callback then callback(state) end
-	end)
+	end
+	click.MouseButton1Click:Connect(function() set(not state) end)
+	Toggles[text] = { Set = set, Get = function() return state end }
 	return row
 end
 
@@ -1364,6 +1379,10 @@ do
 	Button(body, "Copy Discord", function()
 		pcall(function() (setclipboard or toclipboard)(CONFIG.Discord) end)
 		Notify("Tomdz", "Discord link copied.")
+	end)
+	Button(body, "Stop All Features", function()
+		for _, t in pairs(Toggles) do t.Set(false) end
+		Notify("Tomdz", "All features stopped.")
 	end)
 	Button(body, "Unload", function()
 		SG:Destroy()
