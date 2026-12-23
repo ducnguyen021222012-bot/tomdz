@@ -688,7 +688,7 @@ SG.ResetOnSpawn = false
 SG.IgnoreGuiInset = true
 Protect(SG)
 
-local W, H = 560, 380
+local W, H = 560, 430
 local Root = New("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
@@ -785,14 +785,14 @@ local Sidebar = New("Frame", {
 	BackgroundColor3 = Palette.Card,
 	BorderSizePixel = 0,
 	Position = UDim2.new(0, 10, 0, 56),
-	Size = UDim2.new(0, 132, 0, H - 66),
+	Size = UDim2.new(0, 132, 0, H - 66 - 92),
 	Parent = Root,
 	Children = { New("UICorner", { CornerRadius = UDim.new(0, 10) }) },
 })
 local Content = New("Frame", {
 	BackgroundTransparency = 1,
 	Position = UDim2.new(0, 152, 0, 56),
-	Size = UDim2.new(1, -162, 0, H - 66),
+	Size = UDim2.new(1, -162, 0, H - 66 - 92),
 	Parent = Root,
 })
 
@@ -815,11 +815,7 @@ local function CreateTab(name)
 		Position = UDim2.new(0, 8, 0, tabY),
 		Size = UDim2.new(1, -16, 0, 32),
 		AutoButtonColor = false,
-		Text = name,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = Palette.SubText,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
 		Parent = Sidebar,
 		Children = {
 			New("UICorner", { CornerRadius = UDim.new(0, 7) }),
@@ -1263,20 +1259,6 @@ do
 		end
 	end)
 
-	local logBody = Section(mainPage, "Console")
-	LogLabel = New("TextLabel", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 74),
-		Font = Enum.Font.Code,
-		Text = table.concat(LogLines, "\n"),
-		TextColor3 = Palette.SubText,
-		TextSize = 9,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = logBody,
-	})
-
 	Button(mainPage, "Copy Discord", function()
 		pcall(function() (setclipboard or toclipboard)(CONFIG.Discord) end)
 		Notify("Tomdz", "Discord link copied.")
@@ -1387,6 +1369,41 @@ do
 		SG:Destroy()
 	end)
 end
+
+local ConsoleFrame = New("Frame", {
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	Position = UDim2.new(0, 10, 1, -88),
+	Size = UDim2.new(1, -20, 0, 78),
+	Parent = Root,
+	Children = {
+		New("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		New("UIStroke", { Color = Palette.Stroke, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		New("TextLabel", {
+			BackgroundTransparency = 1,
+			Position = UDim2.new(0, 10, 0, 4),
+			Size = UDim2.new(1, -20, 0, 10),
+			Font = Enum.Font.GothamBold,
+			Text = "Console",
+			TextColor3 = Palette.AccentLight,
+			TextSize = 8,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}),
+	},
+})
+LogLabel = New("TextLabel", {
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 10, 0, 16),
+	Size = UDim2.new(1, -20, 1, -20),
+	Font = Enum.Font.Code,
+	Text = table.concat(LogLines, "\n"),
+	TextColor3 = Palette.SubText,
+	TextSize = 9,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	Parent = ConsoleFrame,
+})
 
 -- open first tab
 SwitchTab("Main")
