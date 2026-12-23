@@ -299,6 +299,7 @@ do
 			end
 		end
 	end
+	QuestList[#QuestList + 1] = { Min = 1, Max = 9, Mob = "Bandit", QuestKey = "BanditQuest", Part = 1 }
 	table.sort(QuestList, function(a, b) return a.Min < b.Min end)
 end
 
@@ -384,6 +385,22 @@ local State = {
 
 local startTime = os.time()
 
+-- action log, mirrored into the UI so in-game failures are visible
+local LogLines = {}
+local LogLabel
+local function Log(msg)
+	msg = tostring(msg)
+	if LogLines[1] == msg then return end
+	table.insert(LogLines, 1, msg)
+	while #LogLines > 6 do
+		table.remove(LogLines)
+	end
+	if LogLabel and LogLabel.Parent then
+		LogLabel.Text = table.concat(LogLines, "\n")
+	end
+	warn("[Tomdz] " .. msg)
+end
+
 -- game helpers ---------------------------------------------------------------
 local function GetCharacter()
 	local char = LocalPlayer.Character
@@ -402,11 +419,13 @@ local function Teleport(cf)
 end
 
 local function GetLevel()
-	local ok, lvl = pcall(function() return LocalPlayer.Data.Level.Value end)
-	if ok and type(lvl) == "number" then return lvl end
-	local stats = LocalPlayer:FindFirstChild("leaderstats")
-	local lv = stats and stats:FindFirstChild("Level")
-	if lv then return lv.Value end
+	local lvl
+	pcall(function() lvl = LocalPlayer.Data.Level.Value end)
+	if type(lvl) == "number" then return lvl end
+	pcall(function() lvl = LocalPlayer.leaderstats.Level.Value end)
+	if type(lvl) == "number" then return lvl end
+	pcall(function() lvl = LocalPlayer:GetAttribute("Level") end)
+	if type(lvl) == "number" then return lvl end
 	return 1
 end
 
@@ -414,6 +433,7 @@ local function QuestForLevel(level)
 	for _, q in ipairs(QuestList) do
 		if level >= q.Min and level <= q.Max then return q end
 	end
+	if level < QuestList[1].Min then return QuestList[1] end
 	return QuestList[#QuestList]
 end
 
@@ -512,6 +532,12 @@ local function AttackMob(mob)
 	local tool = EquipTool()
 	if tool then pcall(function() tool:Activate() end) end
 	ClickAt(mob.HumanoidRootPart.Position)
+	if VirtualUser then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton1(Vector2.new(workspace.CurrentCamera.ViewportSize.X / 2, workspace.CurrentCamera.ViewportSize.Y / 2))
+		end)
+	end
 end
 
 -- main loops -----------------------------------------------------------------
@@ -524,18 +550,28 @@ task.spawn(function()
 				if not char then
 					if LocalPlayer.Character == nil then LocalPlayer.CharacterAdded:Wait() end
 				else
-					local quest = QuestForLevel(GetLevel())
+					local level = GetLevel()
+					local quest = QuestForLevel(level)
 					if quest then
 						if not IsQuestActive(quest.Mob) then
 							if CommF_ then
 								pcall(function() CommF_:InvokeServer("StartQuest", quest.Mob, quest.Min) end)
+								Log("StartQuest " .. quest.Mob .. " (lvl " .. quest.Min .. ")")
+							else
+								Log("Remotes.CommF_ not found")
 							end
 							task.wait(0.3)
 						end
 						local mob = FindMob(quest.Mob)
 						if mob then
 							Teleport(mob.HumanoidRootPart.CFrame * CFrame.new(0, 6, 2))
+							local camera = workspace.CurrentCamera
+							if camera then
+								pcall(function() camera.CFrame = CFrame.new(camera.CFrame.Position, mob.HumanoidRootPart.Position) end)
+							end
 							AttackMob(mob)
+						else
+							Log("No mob: " .. quest.Mob .. " (lvl " .. level .. ")")
 						end
 					end
 				end
@@ -1226,6 +1262,20 @@ do
 			playersLabel.Text = tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers)
 		end
 	end)
+
+	local logBody = Section(mainPage, "Console")
+	LogLabel = New("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 74),
+		Font = Enum.Font.Code,
+		Text = table.concat(LogLines, "\n"),
+		TextColor3 = Palette.SubText,
+		TextSize = 9,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = logBody,
+	})
 
 	Button(mainPage, "Copy Discord", function()
 		pcall(function() (setclipboard or toclipboard)(CONFIG.Discord) end)
